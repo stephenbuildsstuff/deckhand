@@ -1,0 +1,38 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Stephen Paul
+# Deckhand's power helper: the screen's brightness and the CPU speed setting, and nothing else. The desktop user
+# runs it through sudo (/etc/sudoers.d/deckhand-power allows this one file); every value is checked here.
+#   deckhand-power status                       what is set now
+#   deckhand-power brightness N                 1 to the screen's most (0, dark, is left to "screen off")
+#   deckhand-power mode saver|balanced|full     powersave / ondemand / performance, until the next restart
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+BL=
+for d in /sys/class/backlight/*; do [ -f "$d/brightness" ] && { BL=$d; break; }; done
+case "${1:-}" in
+  status)
+    [ -n "$BL" ] && echo "brightness $(cat "$BL/brightness") of $(cat "$BL/max_brightness")"
+    echo "governor $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo none)"
+    ;;
+  brightness)
+    [ -n "$BL" ] || { echo "no backlight" >&2; exit 3; }
+    v=${2:-}
+    case "$v" in ''|*[!0-9]*) echo "brightness: a whole number" >&2; exit 2 ;; esac
+    max=$(cat "$BL/max_brightness")
+    [ "$v" -ge 1 ] && [ "$v" -le "$max" ] || { echo "brightness: 1 to $max" >&2; exit 2; }
+    echo "$v" > "$BL/brightness"
+    ;;
+  mode)
+    case "${2:-}" in
+      saver) g=powersave ;; balanced) g=ondemand ;; full) g=performance ;;
+      *) echo "mode: saver, balanced or full" >&2; exit 2 ;;
+    esac
+    grep -qw "$g" /sys/devices/system/cpu/cpu0/cpufreq/scaling_available_governors || { echo "$g: not offered here" >&2; exit 3; }
+    for f in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_governor; do echo "$g" > "$f"; done
+    ;;
+  *)
+    echo "usage: deckhand-power status | brightness N | mode saver|balanced|full" >&2
+    exit 2
+    ;;
+esac

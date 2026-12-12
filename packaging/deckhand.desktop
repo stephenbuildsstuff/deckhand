@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Deckhand
+GenericName=Home Screen
+Comment=Console-style home screen: your apps, battery, GPS, mesh and what is playing
+Exec=@BINDIR@/deckhand
+Icon=@PREFIX@/deckhand.png
+Terminal=false
+Categories=Utility;System;
+Keywords=launcher;home;dashboard;uconsole;cyberdeck;
+StartupWMClass=Deckhand

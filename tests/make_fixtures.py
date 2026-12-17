@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Made-up apps for tests: .desktop entries under SHARE/applications whose Exec only writes down that it was
 started (tests/fake_app.sh). Icons: any .png or .svg in $FIXTURE_ICONS named after an app id is used; the
-others get Deckhand's monograms.
+others get Openseason's monograms.
 
 usage: make_fixtures.py SHARE FAKE_APP [KALI_MENU_FILE [HOME]]
 """
@@ -31,7 +31,7 @@ def main():
     icons = os.environ.get("FIXTURE_ICONS")
     os.makedirs(os.path.join(share, "applications"), exist_ok=True)
     for app_id, name, comment in APPS:
-        icon = "deckhand-test-none-%s" % app_id
+        icon = "openseason-test-none-%s" % app_id
         for ext, sub in ((".svg", "scalable"), (".png", "128x128")):
             src = os.path.join(icons, app_id + ext) if icons else None
             if src and os.path.isfile(src):
@@ -45,8 +45,8 @@ def main():
                     % (name, comment, fake, app_id, icon))
     with open(os.path.join(share, "applications", "hidden.desktop"), "w") as f:
         f.write("[Desktop Entry]\nType=Application\nName=Hidden\nExec=%s hidden\nHidden=true\n" % fake)
-    with open(os.path.join(share, "applications", "deckhand.desktop"), "w") as f:
-        f.write("[Desktop Entry]\nType=Application\nName=Deckhand\nExec=%s deckhand\n" % fake)
+    with open(os.path.join(share, "applications", "openseason.desktop"), "w") as f:
+        f.write("[Desktop Entry]\nType=Application\nName=Openseason\nExec=%s openseason\n" % fake)
 
 
 KALI_TOOLS = [  # id, the command Kali's menu runs, categories
@@ -116,7 +116,7 @@ def waypoints(home):
                    {"name": "Camp", "lat": 39.7300, "lon": -104.9700, "t": 0}], f)
 
 
-# a one-page PDF ("documents" in a book open in the browser, not in Deckhand's reader)
+# a one-page PDF ("documents" in a book open in the browser, not in Openseason's reader)
 PDF = ("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
        "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 120]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n"
        "4 0 obj<</Length 52>>stream\nBT /F1 14 Tf 20 60 Td (Boil 1 minute, 3 above 6500 ft) Tj ET\nendstream endobj\n"
@@ -164,8 +164,8 @@ def book(home):
         c.set_mainpath("First_aid")
         for p in pages:
             c.add_item(Page(*p))
-        for k, v in (("Title", "Field Guide"), ("Name", "deckhand_field_guide"), ("Language", "eng"),
-                     ("Creator", "Deckhand tests"), ("Description", "Test book")):
+        for k, v in (("Title", "Field Guide"), ("Name", "openseason_field_guide"), ("Language", "eng"),
+                     ("Creator", "Openseason tests"), ("Description", "Test book")):
             c.add_metadata(k, v)
     return True
 

@@ -22,7 +22,7 @@ import xml.etree.ElementTree as ET
 
 import apps as A
 
-MENU_FILE = os.environ.get("DECKHAND_KALI_MENU") or "/etc/xdg/menus/applications-merged/kali-applications.menu"
+MENU_FILE = os.environ.get("OPENSEASON_KALI_MENU") or "/etc/xdg/menus/applications-merged/kali-applications.menu"
 EXEC_IN_SHELL = "/usr/share/kali-menu/exec-in-shell"
 # words in front of the program a menu command runs: "pkexec legion" runs legion (its summary is legion's, not pkexec's)
 WRAPPERS = {"sudo", "pkexec", "gksu", "gksudo", "kdesu", "kdesudo", "su-to-root", "env", "sh", "bash", "zsh", "exec",
@@ -254,6 +254,21 @@ def open_tool(tool, rundir, env=None):
     return _spawn([term, "-e", _script(body, rundir)], env)
 
 
+def tool_argv(tool, rundir):
+    """What Openseason's own terminal runs for a tool: as Kali's menu does, its help, then a shell."""
+    if os.path.exists(EXEC_IN_SHELL):
+        body = "exec %s %s\n" % (shlex.quote(EXEC_IN_SHELL), shlex.quote(tool.cmd))
+    else:
+        body = "%s\nexec \"${SHELL:-/bin/bash}\" -i\n" % tool.cmd
+    return ["/bin/bash", _script(body, rundir)]
+
+
+def shell_argv():
+    """An interactive shell, for a command Openseason types at its prompt and does not run."""
+    sh = os.environ.get("SHELL") or ""
+    return [sh if (sh and os.access(sh, os.X_OK)) else "/bin/bash", "-i"]
+
+
 def type_command(cmd, rundir, env=None):
     """A terminal with CMD already typed at the prompt and NOT run: the person reads it, edits it, presses Enter.
     zsh (Kali's shell) puts it on the line itself; bash puts it in the history (press Up)."""
@@ -270,7 +285,7 @@ def type_command(cmd, rundir, env=None):
         body = "exec env ZDOTDIR=%s zsh -i\n" % shlex.quote(zd)
     else:
         rc = ('[ -f ~/.bashrc ] && source ~/.bashrc; history -s %s; '
-              'echo "Deckhand typed the command into the history: press Up, check it, then Enter."' % q)
+              'echo "Openseason typed the command into the history: press Up, check it, then Enter."' % q)
         body = "exec bash --rcfile <(printf '%%s\\n' %s) -i\n" % shlex.quote(rc)
     return _spawn([term, "-e", _script(body, rundir)], env)
 

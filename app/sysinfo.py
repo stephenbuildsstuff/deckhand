@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Stephen Paul
 """What the deck is doing: battery, temperature, load, memory, disk, network, Bluetooth, volume and the radios
 plugged in. Read from /sys and /proc where possible, and from nmcli, wpctl and rfkill when they are installed.
-Everything degrades to "unknown" when a source is missing. DECKHAND_DEMO=1 gives made-up values for screenshots
+Everything degrades to "unknown" when a source is missing. OPENSEASON_DEMO=1 gives made-up values for screenshots
 and tests."""
 
 import glob
@@ -49,12 +49,12 @@ def _run(argv, timeout=2.0):
 class SysInfo:
     def __init__(self, post):
         self.post = post
-        self.demo = bool(os.environ.get("DECKHAND_DEMO"))
+        self.demo = bool(os.environ.get("OPENSEASON_DEMO"))
         self.data = {}
         self.lock = threading.Lock()
         self._cpu = None
         self.stop = False
-        self.idle = False              # Deckhand is hidden: look less often
+        self.idle = False              # Openseason is hidden: look less often
         self.slow_t = 0.0
         self.wake = threading.Event()
         threading.Thread(target=self._run, daemon=True).start()
@@ -272,7 +272,7 @@ _demo_state = {"wifi_on": True, "bt": True, "volume": 60, "brightness": 6, "gove
 
 
 def demo():
-    return bool(os.environ.get("DECKHAND_DEMO"))
+    return bool(os.environ.get("OPENSEASON_DEMO"))
 
 
 def set_wifi(on):
@@ -301,7 +301,7 @@ def change_volume(step):
 
 
 # ------------------------------------------------------------------ brightness and speed (a root helper does the writing)
-HELPER = "/usr/local/sbin/deckhand-power"
+HELPER = "/usr/local/sbin/openseason-power"
 MODES = (("saver", "powersave"), ("balanced", "ondemand"), ("full", "performance"))
 GOV_MODE = {"powersave": "saver", "ondemand": "balanced", "schedutil": "balanced", "conservative": "balanced",
             "performance": "full"}

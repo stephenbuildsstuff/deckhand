@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Stephen Paul
 """Ready-made commands for common Kali tools.
 
-A preset is TYPED at a terminal's prompt and never run by Deckhand: the person reads it, changes it if they like and
+A preset is TYPED at a terminal's prompt and never run by Openseason: the person reads it, changes it if they like and
 presses Enter. Use them only on networks and systems you own or have written permission to test.
 
 Fields in braces are asked for first, with suggestions from the kit: {net} the kit's own networks, {host} an address

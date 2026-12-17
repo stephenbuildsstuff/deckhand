@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Stephen Paul
-"""Deckhand's controller widgets: a list, a pop-up choice and an on-screen keyboard. Everything is driven by the
+"""Openseason's controller widgets: a list, a pop-up choice and an on-screen keyboard. Everything is driven by the
 same few actions (up, down, left, right, a, b, y) so a game-controller keypad does it all; the uConsole's own
 keyboard types straight into the on-screen one."""
 
@@ -9,6 +9,14 @@ import pygame
 import look as L
 
 C = L.C
+u = L.u
+
+
+def pitch(row_h):
+    """How tall a ListView row asked for as row_h is drawn at the text scale (a row of 40 or more has room for a
+    second line, and grows by what two lines grow; a smaller one by what one line grows). Use it to size the space
+    a list is given, so that every row it should show fits."""
+    return row_h + ((u(32) - 32) if row_h >= 40 else (u(18) - 18))
 
 
 class ListView:
@@ -61,8 +69,11 @@ class ListView:
             if not self.move(d):
                 break
 
-    def draw(self, app, s, rect, focus=True, row_h=44, empty="NOTHING HERE"):
+    def draw(self, app, s, rect, focus=True, row_h=44, empty="NOTHING HERE", mark=True):
+        """mark=False draws no row as chosen (a list of choices that is not in use yet)."""
         rect = pygame.Rect(rect)
+        two = row_h >= 40                         # room for a second line, as its screen asked for it
+        row_h = pitch(row_h)                      # rows grow by what their lines of text grow
         rows = max(1, rect.height // row_h)
         n = len(self.items)
         if not n:
@@ -82,10 +93,10 @@ class ListView:
             it = self.items[k]
             r = pygame.Rect(rect.left, rect.top + (k - self.top) * row_h, rect.width, row_h - 4)
             if it.get("head"):
-                s.blit(app.txt(it["title"].upper(), 12, C["amber"], spacing=3), (r.left + 8, r.bottom - 20))
+                s.blit(app.fit(it["title"].upper(), 12, C["amber"], r.width - 16, spacing=3), (r.left + 8, r.bottom - u(20)))
                 pygame.draw.line(s, C["edge"], (r.left + 8, r.bottom - 2), (r.right - 8, r.bottom - 2))
                 continue
-            sel = k == self.sel
+            sel = mark and k == self.sel
             if sel:
                 pygame.draw.rect(s, C["glass2"], r, border_radius=4)
                 pygame.draw.rect(s, C["vfd"] if focus else C["vfd2"], r, 2 if focus else 1, border_radius=4)
@@ -94,12 +105,13 @@ class ListView:
             right = it.get("right")
             rw = 0
             if right:
-                rt = app.fit(str(right), 12, it.get("rcolor") or (C["vfd"] if sel else C["muted"]), 160, spacing=1)
+                rt = app.fit(str(right), 12, it.get("rcolor") or (C["vfd"] if sel else C["muted"]), u(160), spacing=1)
                 rw = rt.get_width() + 14
-                s.blit(rt, (r.right - rt.get_width() - 12, r.top + 8))
-            if it.get("sub") and row_h >= 40:
+                s.blit(rt, (r.right - rt.get_width() - 12, r.top + 8 if two and it.get("sub")
+                            else r.top + (r.height - rt.get_height()) // 2))
+            if it.get("sub") and two:
                 s.blit(app.fit(it["title"], 15, col, r.width - 24 - rw), (r.left + 14, r.top + 4))
-                s.blit(app.fit(it["sub"], 12, C["muted"], r.width - 28, bold=False), (r.left + 14, r.top + 22))
+                s.blit(app.fit(it["sub"], 12, C["muted"], r.width - 28, bold=False), (r.left + 14, r.top + 4 + u(18)))
             else:
                 t = app.fit(it["title"], 15, col, r.width - 24 - rw)
                 s.blit(t, (r.left + 14, r.top + (r.height - t.get_height()) // 2))
@@ -135,19 +147,20 @@ class Choice:
         return True
 
     def draw(self, app, s):
-        rows = min(9, len(self.options))
-        w = 600
+        w = min(L.W - 80, u(600))
         note = wrap_lines(app, self.note, 13, C["muted"], w - 48, maxlines=3) if self.note else []
-        h = 92 + rows * 42 + (len(note) * 19 + 15 if note else 0)
+        rh, lh = pitch(36), u(19)                   # its options are one line each
+        rows = min(9, len(self.options), max(3, (L.H - 250 - len(note) * lh) // rh))
+        h = 18 + u(38) + rows * rh + (len(note) * lh + 15 if note else 0) + 44
         r = pygame.Rect((L.W - w) // 2, max(70, (L.H - h) // 2 - 20), w, h)
         L.panel(s, r)
         s.blit(app.fit(self.title.upper(), 17, C["amber"], w - 48, spacing=3), (r.left + 24, r.top + 18))
-        y = r.top + 56
+        y = r.top + 18 + u(38)
         for ln in note:                                   # a note of up to three lines
             s.blit(ln, (r.left + 24, y))
-            y += 19
+            y += lh
         y += 15 if note else 0
-        self.lv.draw(app, s, (r.left + 14, y, w - 28, rows * 42), row_h=42)
+        self.lv.draw(app, s, (r.left + 14, y, w - 28, rows * rh), row_h=36)
         hint(app, s, r.left + 24, r.bottom - 30, [("A", "CHOOSE"), ("B", "CLOSE")])
 
 
@@ -234,8 +247,9 @@ class Keyboard:
         w, h = 900, 420
         r = pygame.Rect((L.W - w) // 2, L.H - h - 52, w, h)
         L.panel(s, r)
-        s.blit(app.fit(self.title.upper(), 16, C["amber"], w - 48, spacing=3), (r.left + 24, r.top + 16))
-        box = pygame.Rect(r.left + 24, r.top + 46, w - 48, 44)
+        tt = app.fit(self.title.upper(), 16, C["amber"], w - 48, spacing=3)
+        s.blit(tt, (r.left + 24, r.top + 16))
+        box = pygame.Rect(r.left + 24, r.top + max(46, 16 + tt.get_height() + 6), w - 48, 44)
         pygame.draw.rect(s, (4, 10, 16), box, border_radius=4)
         pygame.draw.rect(s, C["vfd2"], box, 1, border_radius=4)
         shown = self.text
@@ -245,9 +259,9 @@ class Keyboard:
             t = L.text("…" + shown + "_", 18, C["text"], bold=False)
         s.blit(t, (box.left + 10, box.centery - t.get_height() // 2))
         if self.note:
-            s.blit(app.fit(self.note, 12, C["muted"], w - 48, bold=False), (r.left + 24, r.top + 96))
+            s.blit(app.fit(self.note, 12, C["muted"], w - 48, bold=False), (r.left + 24, box.bottom + 6))
         rows = self.rows()
-        top = r.top + 120
+        top = max(r.top + 120, box.bottom + 6 + u(18) + 6)
         for i, row in enumerate(rows):
             kw = (w - 48 - (len(row) - 1) * 8) / len(row)
             for j, k in enumerate(row):
@@ -266,14 +280,15 @@ class Keyboard:
 
 def hint(app, s, x, y, items):
     """Button hints in a row: [(letter, label)], letter 'd' for the D-pad ('dv' up and down, 'dh' left and right)."""
+    g = min(14, u(11))                            # the glyphs grow a little with their labels
     for letter, lab in items:
         if letter in ("d", "dh", "dv"):
-            L.dpad_glyph(s, (x + 11, y + 10), 11, axis="v" if letter == "dv" else "h")
+            L.dpad_glyph(s, (x + g, y + 10), g, axis="v" if letter == "dv" else "h")
         else:
-            L.button_glyph(s, (x + 11, y + 10), letter, r=11)
+            L.button_glyph(s, (x + g, y + 10), letter, r=g)
         t = app.txt(lab, 12, C["amber"], spacing=2)
-        s.blit(t, (x + 28, y + 10 - t.get_height() // 2))
-        x += 28 + t.get_width() + 22
+        s.blit(t, (x + 2 * g + 6, y + 10 - t.get_height() // 2))
+        x += 2 * g + 6 + t.get_width() + 22
     return x
 
 
@@ -283,8 +298,8 @@ def header(app, s, rect, title, sub, accent):
     t = app.txt(title.upper(), 22, accent, spacing=4)
     s.blit(t, (rect.left + 18, rect.top + 2))
     if sub:
-        s.blit(app.fit(sub, 13, C["muted"], rect.width - t.get_width() - 60, bold=False),
-               (rect.left + 36 + t.get_width(), rect.top + 12))
+        st = app.fit(sub, 13, C["muted"], rect.width - t.get_width() - 60, bold=False)
+        s.blit(st, (rect.left + 36 + t.get_width(), rect.top + 2 + t.get_height() - st.get_height() - 2))
 
 
 def pane(s, rect, focus=False, accent=None):

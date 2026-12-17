@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Stephen Paul
-"""Spectral as Deckhand's engine.
+"""Spectral as Openseason's engine.
 
 Spectral (github.com/stephenbuildsstuff/spectral) runs a page server on 127.0.0.1:8090 that does the radio work:
-the receiver and its band lists, the decoders, the radar, the power switches. Deckhand asks it the same way its own
+the receiver and its band lists, the decoders, the radar, the power switches. Openseason asks it the same way its own
 page does: GET for state, POST /api/do with the token the server puts in its page (a guard against other web pages;
 local programs of this user may read it, as the page does). The mesh engines answer on their own UNIX sockets, one
 JSON line per request.
@@ -19,7 +19,7 @@ import socket
 import threading
 import time
 
-HUB_HOST, HUB_PORT = "127.0.0.1", int(os.environ.get("DECKHAND_HUB_PORT", "8090"))
+HUB_HOST, HUB_PORT = "127.0.0.1", int(os.environ.get("OPENSEASON_HUB_PORT", "8090"))
 TOKEN_RE = re.compile(rb'<meta name="digi-token" content="([0-9a-f]{16,64})">')
 
 
@@ -103,7 +103,7 @@ class Mesh:
 
     def __init__(self):
         rt = os.environ.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid()
-        self.dir = os.environ.get("DECKHAND_SPECTRAL_SOCKETS") or os.path.join(rt, "digi-radio")
+        self.dir = os.environ.get("OPENSEASON_SPECTRAL_SOCKETS") or os.path.join(rt, "digi-radio")
 
     def ask(self, m, req, timeout=6.0):
         path = os.path.join(self.dir, "mesh-%s.sock" % m)
@@ -146,7 +146,7 @@ class Mesh:
         return self.ask(thread[:2], {"op": "read", "thread": thread}).get("ok")
 
     def send(self, thread, text):
-        """Text only: Deckhand never sends a position on the mesh."""
+        """Text only: Openseason never sends a position on the mesh."""
         r = self.ask(thread[:2], {"op": "send", "thread": thread, "text": text}, 25)
         return bool(r.get("ok")), r.get("msg") or r.get("err") or ""
 

@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Stephen Paul
-"""Deckhand's add-ons: the apps it is made to drive (Spectral, Orbiter, Starfix) and Deckhand itself, installed,
+"""Openseason's add-ons: the apps it is made to drive (Spectral, Orbiter, Starfix) and Openseason itself, installed,
 updated and removed from their tagged releases on GitHub, and the system packages those apps use.
 
 Nothing is checked for or downloaded until the person opens the Add-ons screen. Every download is checked before
 anything runs: the release must carry a SHA256SUMS file listing it, or GitHub's own digest of it, and the file must
 match every checksum there is. Installing then runs the app's own installer in a terminal under sudo, where apt shows
-what it will add and asks first; Deckhand itself never runs anything as root.
+what it will add and asks first; Openseason itself never runs anything as root.
 
 Spectral is a Debian package (its own signed apt repository keeps it up to date once it is installed). A Spectral
 that was set up by hand, without the package, is left alone."""
@@ -25,8 +25,8 @@ import urllib.error
 import urllib.request
 
 OWNER = "stephenbuildsstuff"
-API = (os.environ.get("DECKHAND_GITHUB_API") or "https://api.github.com").rstrip("/")
-ROOT = os.environ.get("DECKHAND_ADDONS_ROOT", "").rstrip("/")     # tests only: every system path under one folder
+API = (os.environ.get("OPENSEASON_GITHUB_API") or "https://api.github.com").rstrip("/")
+ROOT = os.environ.get("OPENSEASON_ADDONS_ROOT", "").rstrip("/")     # tests only: every system path under one folder
 OPT = ROOT + "/opt"                                                # where the installers put each app
 BINDIR = ROOT + "/usr/local/bin"
 APPDIR = ROOT + "/usr/local/share/applications"
@@ -34,20 +34,21 @@ SBIN = ROOT + "/usr/local/sbin"
 SUDOERS_D = ROOT + "/etc/sudoers.d"
 BY_HAND = ROOT + "/usr/local/share/digi-radio/radio_hub.py"       # Spectral's hub, when it was set up without its package
 DPKG_STATUS = "/var/lib/dpkg/status"
-INSTALL_ARGS = os.environ.get("DECKHAND_ADDONS_INSTALL_ARGS", "")   # tests only: e.g. --no-apt
+INSTALL_ARGS = os.environ.get("OPENSEASON_ADDONS_INSTALL_ARGS", "")   # tests only: e.g. --no-apt
 MAX_DOWNLOAD = 300 * 1024 * 1024
 TIMEOUT = 12
 CACHE_SECS = 900                     # GitHub is asked again after this (or on request): 60 questions an hour is its limit
 
 
 class AppInfo:
-    def __init__(self, id_, name, about, kind, main=None, apt=(), optional_apt=(), extra=()):
+    def __init__(self, id_, name, about, kind, main=None, apt=(), optional_apt=(), extra=(), repo=None):
         self.id, self.name, self.about, self.kind, self.main = id_, name, about, kind, main
+        self._repo = repo
         self.apt, self.optional_apt, self.extra = tuple(apt), tuple(optional_apt), tuple(extra)
 
     @property
     def repo(self):
-        return "%s/%s" % (OWNER, self.id)
+        return "%s/%s" % (OWNER, self._repo or self.id)
 
     @property
     def prefix(self):
@@ -60,10 +61,10 @@ class AppInfo:
 
 
 CATALOG = [
-    AppInfo("deckhand", "Deckhand", "This home screen: the pillars, Kali's tools, the library", "installer",
-            "app/deckhand.py", apt=("python3-venv", "python3-pygame", "fonts-dejavu-core"),
-            optional_apt=("python3-libzim", "kiwix-tools", "aria2"),
-            extra=("%(SBIN)s/deckhand-power", "%(SUDOERS_D)s/deckhand-power")),
+    AppInfo("openseason", "Openseason", "This home screen: the pillars, Kali's tools, the library", "installer",
+            "app/openseason.py", apt=("python3-venv", "python3-pygame", "python3-pyte", "fonts-dejavu-core"),
+            optional_apt=("python3-libzim", "kiwix-tools", "poppler-utils", "aria2"),
+            extra=("%(SBIN)s/openseason-power", "%(SUDOERS_D)s/openseason-power")),
     AppInfo("spectral", "Spectral", "Radio and wireless toolkit: listen, scan, radar, mesh, Wi-Fi", "deb",
             apt=("spectral",)),
     AppInfo("orbiter", "Orbiter", "SiriusXM receiver for your own subscription, live", "installer", "app/orbiter.py",
@@ -154,7 +155,7 @@ class Release:
 
 
 def _open(url, accept=None):
-    req = urllib.request.Request(url, headers={"User-Agent": "Deckhand add-ons", "Accept": accept or "*/*"})
+    req = urllib.request.Request(url, headers={"User-Agent": "Openseason add-ons", "Accept": accept or "*/*"})
     return urllib.request.urlopen(req, timeout=TIMEOUT)
 
 
@@ -249,7 +250,7 @@ def _download(url, dest, limit=MAX_DOWNLOAD):
 def workdir(app):
     """A new folder for one download, in the user's cache (a release can be larger than the runtime folder allows).
     The terminal removes it when it is done; folders left by a terminal closed early go a day later."""
-    base = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "deckhand", "add-ons")
+    base = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "openseason", "add-ons")
     os.makedirs(base, mode=0o700, exist_ok=True)
     for n in os.listdir(base):
         p = os.path.join(base, n)
@@ -341,7 +342,7 @@ def install_script(app, rel, path, sha, how, workdir):
     """The terminal's script: the checked download, the app's own installer under sudo (apt shows its plan and
     asks), then the downloaded files are removed."""
     head = ('echo %s\necho %s\necho\n' % (
-        shlex.quote("== Deckhand add-ons: %s %s from github.com/%s (release %s)" % (app.name, rel.version, app.repo, rel.tag)),
+        shlex.quote("== Openseason add-ons: %s %s from github.com/%s (release %s)" % (app.name, rel.version, app.repo, rel.tag)),
         shlex.quote("   checked: sha256 %s… matches %s" % (sha[:16], how))))
     w = shlex.quote(workdir)
     tail = "cd ~ 2>/dev/null; rm -rf -- %s 2>/dev/null || sudo -n rm -rf -- %s 2>/dev/null\n" % (w, w)
@@ -358,13 +359,13 @@ def install_script(app, rel, path, sha, how, workdir):
 
 def remove_script(app):
     if app.kind == "deb":
-        return ('echo %s\nsudo apt-get remove spectral\n' % shlex.quote("== Deckhand add-ons: remove Spectral (apt shows what goes, and asks)")) + \
+        return ('echo %s\nsudo apt-get remove spectral\n' % shlex.quote("== Openseason add-ons: remove Spectral (apt shows what goes, and asks)")) + \
             _close("Spectral is removed.", "Nothing was removed.")
     paths = " ".join(shlex.quote(p) for p in app.paths())
     return ('echo %s\nfor p in %s; do [ -e "$p" ] && echo "   $p"; done\necho %s\n'
             'read -r -p "Remove these? [y/N] " a\ncase "$a" in y|Y|yes) ;; *) echo "Left as it was."; '
             'read -r -p "Press Enter to close this window. " _; exit 0 ;; esac\nsudo rm -rf -- %s\n' % (
-                shlex.quote("== Deckhand add-ons: remove %s. These go:" % app.name), paths,
+                shlex.quote("== Openseason add-ons: remove %s. These go:" % app.name), paths,
                 shlex.quote("Each user's own files (settings, maps, logins) stay."), paths)) + \
         _close("%s is removed." % app.name, "Something was not removed: see above.")
 
@@ -422,6 +423,6 @@ def split_plan(have, ups):
 def packages_script(pkgs):
     q = " ".join(shlex.quote(p) for p in pkgs)
     return ('echo %s\necho %s\nsudo apt-get update && sudo apt-get install --only-upgrade %s\n' % (
-        shlex.quote("== Deckhand add-ons: the apps' own system packages"),
+        shlex.quote("== Openseason add-ons: the apps' own system packages"),
         shlex.quote("   apt refreshes its lists, then shows what it would update and asks first (never a full upgrade)."), q)) + \
         _close("Done.", "apt stopped: see above.")

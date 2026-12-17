@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""X helper for checking Deckhand under a real window manager (python-xlib):
+"""X helper for checking Openseason under a real window manager (python-xlib):
 
-  xcheck.py state            Deckhand's window: normal or hidden (iconic), its WM_CLASS, and whether it is active
+  xcheck.py state            Openseason's window: normal or hidden (iconic), its WM_CLASS, and whether it is active
   xcheck.py activate         ask the window manager to bring it to the front (as a taskbar does)
-  xcheck.py key KEYSYM       press and release one key with XTEST, only if Deckhand is the active window
+  xcheck.py key KEYSYM       press and release one key with XTEST, only if Openseason is the active window
   xcheck.py jpeg IN OUT W H  a smaller JPEG of a screenshot
 
 Nothing is pressed anywhere else: the key command refuses when another window has the focus."""
@@ -26,7 +26,7 @@ def find(d):
             name = w.get_wm_name() or ""
         except Exception:  # noqa: BLE001
             cls, name = (), ""
-        if any(c.lower() == "deckhand" for c in cls) or name == "Deckhand":
+        if any(c.lower() == "openseason" for c in cls) or name == "Openseason":
             if w.get_full_property(d.intern_atom("WM_STATE"), X.AnyPropertyType) is not None or depth > 0:
                 return w
         if depth > 4:
@@ -80,7 +80,7 @@ def main():
         print("activate: active now: %s" % ("yes" if active(d, w) else "no"))
     elif cmd == "key":
         if not active(d, w):
-            print("key %s: NOT pressed (Deckhand is not the active window)" % sys.argv[2])
+            print("key %s: NOT pressed (Openseason is not the active window)" % sys.argv[2])
             return 2
         XK.load_keysym_group("xf86")                   # XF86Open and friends
         kc = d.keysym_to_keycode(XK.string_to_keysym(sys.argv[2]))

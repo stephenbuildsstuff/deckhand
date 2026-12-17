@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Stephen Paul
-"""Deckhand's look (shared with Orbiter and Starfix): HUD panels, glow, VFD text. Everything is drawn in code."""
+"""Openseason's look (shared with Orbiter and Starfix): HUD panels, glow, VFD text. Everything is drawn in code."""
 
 import math
 import os
@@ -18,17 +18,70 @@ C = {
     "grid": (84, 36, 128), "star": (176, 186, 220), "black": (0, 0, 0),
 }
 
+
+
+def _text_scale():
+    """How much larger than drawn-for-96-dpi the text is: the desktop's own setting, so Openseason reads like the
+    programs beside it. OPENSEASON_TEXT_SCALE, then "text_scale" in Openseason's settings, then the X resource Xft.dpi
+    (what Xfce, GNOME and KDE set from "DPI" or "scale"), then 1. Kept between 1 and 2."""
+    import json
+    import subprocess
+    v = os.environ.get("OPENSEASON_TEXT_SCALE")
+    if not v:
+        try:
+            cfg = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+            with open(os.path.join(cfg, "openseason", "settings.json")) as f:
+                v = json.load(f).get("text_scale")
+        except (OSError, ValueError, AttributeError):
+            v = None
+    try:
+        if v not in (None, "", "auto"):
+            return max(1.0, min(2.0, float(v)))
+    except (TypeError, ValueError):
+        pass
+    try:
+        out = subprocess.run(["xrdb", "-query"], capture_output=True, text=True, timeout=3).stdout
+        for ln in out.splitlines():
+            if ln.lower().startswith("xft.dpi:"):
+                return max(1.0, min(2.0, float(ln.split(":", 1)[1]) / 96.0))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    return 1.0
+
+
+TS = _text_scale()
+
+
+def u(n):
+    """A length that goes with the text (a line's pitch, a row's height), at the text scale."""
+    return int(round(n * TS))
+
+
+def px(size):
+    """A text size at the text scale. Reading sizes grow in full; display sizes (titles, the date) grow less, and
+    the largest not at all: they were never the hard ones to read."""
+    if size <= 16:
+        f = TS
+    elif size >= 40:
+        f = 1.0
+    else:
+        f = TS + (1.0 - TS) * (size - 16) / 24.0
+    return int(round(size * f))
+
+
 _FONT_DIRS = ["/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/TTF", "/usr/share/fonts/dejavu"]
 _fonts = {}
 
 
-def font(size, bold=True):
-    key = (size, bold)
+def font(size, bold=True, sans=False):
+    """The deck's font (DejaVu Sans Mono), or with sans=True its proportional sister, for a book's running text."""
+    key = (size, bold, sans)
     f = _fonts.get(key)
     if f is None:
-        name = "DejaVuSansMono-Bold.ttf" if bold else "DejaVuSansMono.ttf"
+        name = ("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf") if sans else \
+            ("DejaVuSansMono-Bold.ttf" if bold else "DejaVuSansMono.ttf")
         path = next((os.path.join(d, name) for d in _FONT_DIRS if os.path.exists(os.path.join(d, name))), None)
-        f = pygame.font.Font(path, size)
+        f = pygame.font.Font(path, px(size))
         _fonts[key] = f
     return f
 

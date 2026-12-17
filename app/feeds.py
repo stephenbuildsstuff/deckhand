@@ -96,7 +96,7 @@ class Feeds:
         self._orb_pid, self._orb_scan = None, 0.0
         self.lock = threading.Lock()
         self.stop = False
-        self.idle = False            # Deckhand is hidden: look less often
+        self.idle = False            # Openseason is hidden: look less often
         self.wake = threading.Event()
         threading.Thread(target=self._run, daemon=True).start()
 
@@ -105,7 +105,7 @@ class Feeds:
 
     def _sockets(self):
         rt = os.environ.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid()
-        d = os.environ.get("DECKHAND_SPECTRAL_SOCKETS") or os.path.join(rt, "digi-radio")
+        d = os.environ.get("OPENSEASON_SPECTRAL_SOCKETS") or os.path.join(rt, "digi-radio")
         return {"mc": os.path.join(d, "mesh-mc.sock"), "mt": os.path.join(d, "mesh-mt.sock")}
 
     def _orbiter(self):

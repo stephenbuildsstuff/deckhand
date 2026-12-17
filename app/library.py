@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Stephen Paul
-"""Deckhand's offline library. Books are ZIM files, the format of the Kiwix library (Wikipedia, WikiMed, guides
-and many more). Deckhand reads a book's articles itself through python's libzim; what it cannot show as text
-(pictures, PDF documents, a whole page with its links) opens in the browser through kiwix-serve, which Deckhand
+"""Openseason's offline library. Books are ZIM files, the format of the Kiwix library (Wikipedia, WikiMed, guides
+and many more). Openseason reads a book's articles itself through python's libzim; what it cannot show as text
+(pictures, PDF documents, a whole page with its links) opens in the browser through kiwix-serve, which Openseason
 starts on this computer only (127.0.0.1), so nothing listens on the network.
 
 Nothing here writes down what was searched or read."""
@@ -17,13 +17,13 @@ import subprocess
 import time
 import urllib.parse
 
-PORT = int(os.environ.get("DECKHAND_LIBRARY_PORT") or 8098)
+PORT = int(os.environ.get("OPENSEASON_LIBRARY_PORT") or 8098)
 
 
 def dirs():
     home = os.path.expanduser("~")
     base = os.environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share")
-    return [os.path.join(base, "deckhand", "library"), os.path.join(home, "Library"), "/usr/share/kiwix"]
+    return [os.path.join(base, "openseason", "library"), os.path.join(home, "Library"), "/usr/share/kiwix"]
 
 
 def books():
@@ -62,7 +62,7 @@ def info(path):
 
 
 def kind(mimetype):
-    """What an entry is, for the results list: '' for an article Deckhand shows itself."""
+    """What an entry is, for the results list: '' for an article Openseason shows itself."""
     m = (mimetype or "").split(";")[0].strip().lower()
     if m in ("text/html", "text/plain"):
         return ""
@@ -172,7 +172,7 @@ def _answers():
 
 
 def _ours(rundir):
-    """The pid of the kiwix-serve Deckhand started, if it still runs."""
+    """The pid of the kiwix-serve Openseason started, if it still runs."""
     try:
         with open(os.path.join(rundir, "kiwix-serve.pid")) as f:
             pid = int(f.read().strip())
@@ -191,7 +191,7 @@ def serving(rundir):
 
 def start(rundir, env=None):
     """kiwix-serve with every book, listening on 127.0.0.1 only. True when it answers (it keeps running after
-    Deckhand closes, for a page still open in the browser; 'Stop the library server' ends it)."""
+    Openseason closes, for a page still open in the browser; 'Stop the library server' ends it)."""
     if serving(rundir):
         return True
     if _answers():

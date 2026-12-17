@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Deckhand
+Name=Openseason
 GenericName=Home Screen
 Comment=Console-style home screen: your apps, battery, GPS, mesh and what is playing
-Exec=@BINDIR@/deckhand
-Icon=@PREFIX@/deckhand.png
+Exec=@BINDIR@/openseason
+Icon=@PREFIX@/openseason.png
 Terminal=false
 Categories=Utility;System;
 Keywords=launcher;home;dashboard;uconsole;cyberdeck;
-StartupWMClass=Deckhand
+StartupWMClass=Openseason

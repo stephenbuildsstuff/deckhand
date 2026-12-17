@@ -9,7 +9,7 @@ DIR/scenario.json says what each repository answers, by app id: a number is an H
 repository), {"status": 403, "headers": {...}} a refusal with headers, a list its releases, newest first, as GitHub
 gives them but with only these fields:
     {"tag_name": "v0.4.1", "prerelease": false, "draft": false, "body": "notes", "published_at": "2026-12-12T08:00:00Z",
-     "assets": [{"name": "deckhand-0.4.1.tar.gz", "digest": "auto"}, {"name": "SHA256SUMS"}]}
+     "assets": [{"name": "openseason-0.4.1.tar.gz", "digest": "auto"}, {"name": "SHA256SUMS"}]}
 An asset's file is DIR/<id>/<tag>/<name>; its size and download address are filled in here, and "digest": "auto"
 becomes GitHub's "sha256:<hex>" of the file (leave "digest" out for an asset without one). Every path asked for is
 written to RECORD, one per line."""

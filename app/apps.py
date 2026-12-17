@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Stephen Paul
 """The apps on the deck: .desktop entries (the freedesktop.org standard every Linux menu uses), their icons, and
-starting them. The row follows the Xfce menu's Favorites when there are any, else Deckhand's own list."""
+starting them. The row follows the Xfce menu's Favorites when there are any, else Openseason's own list."""
 
 import configparser
 import glob
@@ -14,7 +14,7 @@ import subprocess
 DEFAULT_IDS = ["spectral", "orbiter", "starfix", "xfce4-terminal-emulator", "qterminal", "kali-terminal",
                "org.gnome.Terminal", "xfce4-file-manager", "thunar", "org.gnome.Nautilus", "xfce4-web-browser",
                "firefox-esr", "firefox", "chromium", "org.xfce.mousepad", "xfce4-taskmanager", "htop"]
-SELF_IDS = {"deckhand"}
+SELF_IDS = {"openseason"}
 FIELD_CODES = {"%f", "%F", "%u", "%U", "%d", "%D", "%n", "%N", "%i", "%c", "%k", "%v", "%m"}
 THEMES = ["Flat-Remix-Blue-Dark", "Papirus-Dark", "Papirus", "Adwaita", "breeze", "Humanity", "hicolor"]
 

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Stephen Paul
-"""Deckhand's files: settings and a short log (events only), readable by this user alone."""
+"""Openseason's files: settings and a short log (events only), readable by this user alone."""
 
 import json
 import os
@@ -13,13 +13,27 @@ class Paths:
     def __init__(self, home=None):
         home = home or os.path.expanduser("~")
         env = os.environ.get
-        self.config = os.path.join(env("XDG_CONFIG_HOME") or os.path.join(home, ".config"), "deckhand")
-        self.state = os.path.join(env("XDG_STATE_HOME") or os.path.join(home, ".local", "state"), "deckhand")
+        self.config = os.path.join(env("XDG_CONFIG_HOME") or os.path.join(home, ".config"), "openseason")
+        self.state = os.path.join(env("XDG_STATE_HOME") or os.path.join(home, ".local", "state"), "openseason")
         for d in (self.config, self.state):
+            old = os.path.join(os.path.dirname(d), "deckhand")      # Openseason was Deckhand: its files come along, once
+            if not os.path.exists(d) and os.path.isdir(old) and not os.path.islink(old):
+                try:
+                    os.rename(old, d)
+                    if os.path.exists(os.path.join(d, "deckhand.log")):
+                        os.rename(os.path.join(d, "deckhand.log"), os.path.join(d, "openseason.log"))
+                except OSError:
+                    pass
             os.makedirs(d, mode=0o700, exist_ok=True)
             os.chmod(d, 0o700)
+        data = env("XDG_DATA_HOME") or os.path.join(home, ".local", "share")     # the library's books live here
+        if os.path.isdir(os.path.join(data, "deckhand")) and not os.path.exists(os.path.join(data, "openseason")):
+            try:
+                os.rename(os.path.join(data, "deckhand"), os.path.join(data, "openseason"))
+            except OSError:
+                pass
         self.settings = os.path.join(self.config, "settings.json")
-        self.log = os.path.join(self.state, "deckhand.log")
+        self.log = os.path.join(self.state, "openseason.log")
         self.lock = os.path.join(self.state, "lock")
 
 
@@ -56,7 +70,7 @@ class Log:
 
 
 def single_instance(paths):
-    """Hold the lock for as long as this process runs, with our pid in it. None if another Deckhand has it."""
+    """Hold the lock for as long as this process runs, with our pid in it. None if another Openseason has it."""
     import fcntl
     fd = os.open(paths.lock, os.O_RDWR | os.O_CREAT, 0o600)
     try:
@@ -70,14 +84,14 @@ def single_instance(paths):
 
 
 def wake_running(paths, sig):
-    """Ask the Deckhand that holds the lock to come to the front. True if one was asked."""
+    """Ask the Openseason that holds the lock to come to the front. True if one was asked."""
     try:
         with open(paths.lock) as f:
             pid = int(f.read().strip() or 0)
         if pid <= 1 or pid == os.getpid():
             return False
         with open("/proc/%d/cmdline" % pid, "rb") as f:
-            if b"deckhand" not in f.read().lower():
+            if b"openseason" not in f.read().lower():
                 return False
         if os.stat("/proc/%d" % pid).st_uid != os.getuid():
             return False
@@ -93,6 +107,8 @@ DEFAULTS = {
     "hide_after_launch": True,
     "gpsd": "127.0.0.1:2947",
     "units": None,          # None follows the system's language settings; "imperial" or "metric" to choose
+    "kali_terminal": None,  # "desktop": Kali's tools open in the desktop's terminal, not Openseason's own
+    "reader_remember": True,   # false: the reader keeps no place in any book
 }
 
 

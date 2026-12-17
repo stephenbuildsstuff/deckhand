@@ -1,0 +1,3 @@
+# Openseason: the desktop user may set the screen's brightness and the CPU speed setting through this one helper,
+# which checks every value (see /usr/local/sbin/openseason-power). Installed by Openseason's power-helper step.
+@USER@ ALL=(root) NOPASSWD: /usr/local/sbin/openseason-power

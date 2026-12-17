@@ -1,11 +1,11 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Stephen Paul
-# Deckhand's power helper: the screen's brightness and the CPU speed setting, and nothing else. The desktop user
-# runs it through sudo (/etc/sudoers.d/deckhand-power allows this one file); every value is checked here.
-#   deckhand-power status                       what is set now
-#   deckhand-power brightness N                 1 to the screen's most (0, dark, is left to "screen off")
-#   deckhand-power mode saver|balanced|full     powersave / ondemand / performance, until the next restart
+# Openseason's power helper: the screen's brightness and the CPU speed setting, and nothing else. The desktop user
+# runs it through sudo (/etc/sudoers.d/openseason-power allows this one file); every value is checked here.
+#   openseason-power status                       what is set now
+#   openseason-power brightness N                 1 to the screen's most (0, dark, is left to "screen off")
+#   openseason-power mode saver|balanced|full     powersave / ondemand / performance, until the next restart
 set -eu
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 BL=
@@ -32,7 +32,7 @@ case "${1:-}" in
     for f in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_governor; do echo "$g" > "$f"; done
     ;;
   *)
-    echo "usage: deckhand-power status | brightness N | mode saver|balanced|full" >&2
+    echo "usage: openseason-power status | brightness N | mode saver|balanced|full" >&2
     exit 2
     ;;
 esac

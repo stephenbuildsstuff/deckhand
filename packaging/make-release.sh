@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Stephen Paul
 #
-# Build a release of an app for Deckhand's add-ons: OUT/<id>-<version>.tar.gz (one top folder, <id>-<version>/,
-# with install.sh in it) and OUT/SHA256SUMS. Works for Deckhand, Orbiter and Starfix, whose installers all take
+# Build a release of an app for Openseason's add-ons: OUT/<id>-<version>.tar.gz (one top folder, <id>-<version>/,
+# with install.sh in it) and OUT/SHA256SUMS. Works for Openseason, Orbiter and Starfix, whose installers all take
 # PREFIX, BINDIR and APPDIR. Nothing is published: the gh command to publish it is printed, to run by hand.
 #   packaging/make-release.sh [TREE] [OUT]    TREE: an app's folder (default: this one); OUT: default TREE/dist
 #   ALLOW_DIRTY=1                             build a git tree that has uncommitted changes (a test build)

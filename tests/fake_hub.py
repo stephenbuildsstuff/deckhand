@@ -24,6 +24,25 @@ state = {"mode": "idle", "band": None, "i": 0, "f": None, "vol": 0.6, "sql": 2, 
          "rails": {"GPS": True, "LORA": True, "SDR": True, "USB": False}}
 done = []
 lock = threading.Lock()
+wx = {"on": False, "since": None}
+ALERT = RECORD + ".alert"            # a test makes this file: a made-up tornado warning is then in force
+
+
+def wx_json(f):
+    now = time.time()
+    active = []
+    if wx["on"] and __import__("os").path.exists(ALERT):
+        active = [{"raw": "ZCZC-WXR-TOR-008031-008005+0045-3461815-KXYZ/NWS-", "org": "WXR", "org_name": "National Weather Service",
+                   "event": "TOR", "event_name": "Tornado Warning", "kind": "warning", "areas": ["008031", "008005"],
+                   "states": ["CO"], "issued": now - 300, "expires": now + 2400, "station": "KXYZ/NWS", "conf": "voted",
+                   "heard": now - 5}]
+    old = [{"raw": "ZCZC-WXR-RWT-008031+0015-3431700-KXYZ/NWS-", "org": "WXR", "org_name": "National Weather Service",
+            "event": "RWT", "event_name": "Required Weekly Test", "kind": "test", "areas": ["008031"], "states": ["CO"],
+            "issued": now - 3 * 86400, "expires": now - 3 * 86400 + 900, "station": "KXYZ/NWS", "conf": "voted",
+            "heard": now - 3 * 86400}]
+    return {"have": True, "on": wx["on"], "hearing": wx["on"] and f is not None, "tuned": f is not None and 162.39 <= f <= 162.56,
+            "station": wx["on"] and f is not None and 162.39 <= f <= 162.56, "note": "the strongest station is on channel 7 of 7" if wx["on"] else "",
+            "since": wx["since"], "tone_at": None, "active": active, "recent": active + old}
 RADAR = [{"k": "ble", "h": "iPhone/iPad/Mac", "m": 3.1}, {"k": "ble", "h": "iPhone/iPad/Mac", "m": 6.0},
          {"k": "ble", "h": "AirPods/Beats", "m": 2.2}, {"k": "ble", "h": "Tile", "m": 4.4, "tag": {"st": "near", "sep": False}},
          {"k": "ble", "h": "FIND MY TAG", "m": 1.4, "tag": {"st": "away", "sep": True}}, {"k": "ble", "h": "Samsung", "m": 9.0},
@@ -41,6 +60,7 @@ def st_json(radar):
             out["data"] = {"freq": f, "mode": b[1].upper(), "chl": "CH %d" % (state["i"] + 1) if state["band"] else "",
                            "g": {"name": b[0]}, "level": -62.0, "floor": -88.0, "open": True, "vol": state["vol"],
                            "sql": state["sql"], "scan": state["scan"]}
+        out["wx"] = wx_json((out.get("data") or {}).get("freq"))
     if radar:
         out["radar"] = {"on": True, "devs": RADAR}
     return out
@@ -67,6 +87,15 @@ def act(a):
             elif c.get("cmd") == "scan":
                 state["scan"] = not state["scan"]
             return True, ""
+        if w == "wx_on":
+            wx.update(on=True, since=time.time())
+            if not (state["mode"] == "listen" and state["band"] == "noaa"):
+                state.update(mode="listen", band="noaa", i=6)
+                return True, "watching for weather and emergency alerts; the receiver goes to NOAA weather"
+            return True, "watching for weather and emergency alerts"
+        if w == "wx_off":
+            wx.update(on=False, since=None)
+            return True, "weather watch off"
         if w == "rail" and a.get("name") in state["rails"]:
             state["rails"][a["name"]] = bool(a.get("on"))
             return True, "%s %s" % (a["name"], "on" if a.get("on") else "off")
